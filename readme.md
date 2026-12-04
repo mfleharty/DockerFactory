@@ -55,10 +55,20 @@ The orchestrator creates them when it starts. `explore`, `implement-spec` and
 ## Setup
 
 1. Docker Desktop, running Linux containers.
-2. Copy `.env.example` to `.env`. Fill in `FACTORY_PAT` (a fine-grained PAT
-   with Issues, Pull requests and Contents read/write on the repository) and
-   `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`).
-3. Build the images (orchestrator, API and worker):
+2. Copy `.env.example` to `.env`. Fill in `GH_TOKEN` (the output of
+   `gh auth token`, or a fine-grained PAT with Issues, Pull requests and
+   Contents read/write on the repository) and `CLAUDE_CODE_OAUTH_TOKEN` (from
+   `claude setup-token`). No quotes around the values: `docker run --env-file`
+   keeps them as part of the value.
+3. On a company network that inspects HTTPS (the symptom is
+   `certificate signed by unknown authority` from inside a container), export
+   its root certificate into `certs/` first. See `certs/README.md`:
+
+   ```powershell
+   ./scripts/Export-RootCertificate.ps1 -Match Aurascape
+   ```
+
+4. Build the images (orchestrator, API and worker):
 
    ```sh
    docker compose build orchestrator api worker
