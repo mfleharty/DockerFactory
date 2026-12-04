@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Docker factory job logs
 factory-logs/
+
+# Company root certificates (see certs/README.md)
+certs/*.crt

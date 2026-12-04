@@ -28,6 +28,9 @@ services:
   # Never started by compose: the orchestrator starts one per job. It is here
   # so `docker compose build` builds the image the orchestrator uses.
   worker:
-    build: worker
+    build:
+      context: worker
+      additional_contexts:
+        certs: certs
     image: dockerfactory-worker
     profiles: [image-only]

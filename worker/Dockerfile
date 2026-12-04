@@ -2,11 +2,21 @@
 # Actions runner, so it carries what those workflows installed with setup
 # steps: .NET 10, Node 22, git, gh, jq and Claude Code.
 #
-# Build:  docker compose build worker   (or: docker build -t dockerfactory-worker worker)
+# Build:  docker compose build worker
+#   (or:  docker build --build-context certs=certs -t dockerfactory-worker worker)
 # Run:    the orchestrator starts it. By hand, see readme.md.
 FROM mcr.microsoft.com/dotnet/sdk:10.0
 
 ARG NODE_MAJOR=22
+
+# Extra root certificates from certs/ (see certs/README.md), first so that
+# every download below already trusts them. Node keeps its own list, so it is
+# pointed at the system one.
+COPY --from=certs . /tmp/certs/
+RUN find /tmp/certs -name '*.crt' -exec cp {} /usr/local/share/ca-certificates/ \; \
+ && update-ca-certificates \
+ && rm -rf /tmp/certs
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl gnupg git jq \

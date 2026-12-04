@@ -5,11 +5,11 @@ using DockerFactory.Orchestrator;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-// The secrets keep the names the Actions factory uses; tuning goes under Factory__*.
+// The secrets use the names the worker and gh read; tuning goes under Factory__*.
 var options = new FactoryOptions();
 builder.Configuration.GetSection("Factory").Bind(options);
 options.Repo = builder.Configuration["GH_REPO"] ?? options.Repo;
-options.GitHubToken = builder.Configuration["FACTORY_PAT"] ?? options.GitHubToken;
+options.GitHubToken = builder.Configuration["GH_TOKEN"] ?? options.GitHubToken;
 options.ClaudeToken = builder.Configuration["CLAUDE_CODE_OAUTH_TOKEN"] ?? options.ClaudeToken;
 
 var problems = options.Problems().ToList();
