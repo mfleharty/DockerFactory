@@ -10,8 +10,8 @@ prompts itself.
 
 ```text
 orchestrator container (DockerFactory.Orchestrator, a worker service)
-  every 60s: find open issues labelled docker:implement
-  claim:     docker:implement -> docker:in-progress
+  every 60s: find open issues labelled docker:implement, pull requests labelled docker:review
+  claim:     docker:<job> -> docker:in-progress
   run:       a dockerfactory-worker container (at most 2 at once, 1 per issue)
   after:     save the log to factory-logs/<job>.log, remove the container
              if the worker died without reporting back: docker:blocked + a comment
@@ -22,6 +22,12 @@ worker container (one per job)
     write /tmp/ticket.md, run .sandcastle/agent-workflows/implement/implement.ts
     check it committed, push docker/issue-<n>-<job>, open a draft pull request
     comment on the issue, remove docker:in-progress (docker:blocked on failure)
+
+  /factory/jobs/review.sh <pull request>
+    clone the PR's branch, write /tmp/review-spec.md from the ticket it closes
+    run .sandcastle/agent-workflows/review/review.ts (it fixes what it can, as commits)
+    push the fixes (never forced; a new branch and draft PR if the branch moved)
+    post the verdict and inline comments, mark the PR ready
 ```
 
 ## Structure
@@ -36,7 +42,7 @@ worker container (one per job)
 | `src/Contracts` | Models (`FactoryOptions`, `JobKind`, `WorkerRequest`...) and the Accessor and Manager interfaces. |
 | `src/Utilities` | Empty. |
 | `tests` | Managers tests (with fake Accessors) and an Accessors test that runs a real container. |
-| `worker/` | The worker image. `jobs/implement.sh` is the port of Shelfie's `agent-implement.yml`; `lib.sh` has the shared helpers. |
+| `worker/` | The worker image. `jobs/implement.sh` and `jobs/review.sh` are the ports of Shelfie's `agent-implement.yml` and `agent-review.yml`; `lib.sh` has the shared helpers. |
 
 ## Labels
 
@@ -46,11 +52,12 @@ factories never pick up the same job.
 | Label | Meaning |
 | --- | --- |
 | `docker:implement` | Build this ticket and open a draft pull request. |
+| `docker:review` | Review this pull request: fix what it can, comment on the rest, mark it ready. Added by hand; nothing adds it automatically. |
 | `docker:in-progress` | A worker has it now. |
 | `docker:blocked` | The last run failed. Its comment says why and how to retry. |
 
-The orchestrator creates them when it starts. `explore`, `implement-spec` and
-`review` are not ported yet.
+The orchestrator creates them when it starts. `explore` and `implement-spec`
+are not ported yet.
 
 ## Setup
 
