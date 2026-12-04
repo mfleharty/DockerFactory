@@ -1,0 +1,4 @@
+* text=auto
+# Run inside Linux containers: a CRLF breaks them.
+*.sh text eol=lf
+Dockerfile text eol=lf

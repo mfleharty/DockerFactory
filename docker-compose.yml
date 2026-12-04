@@ -1,0 +1,33 @@
+# docker compose build
+# docker compose up
+services:
+  orchestrator:
+    build:
+      context: .
+      dockerfile: src/Clients/DockerFactory.Orchestrator/Dockerfile
+    image: dockerfactory-orchestrator
+    env_file: .env
+    environment:
+      Factory__DockerEndpoint: unix:///var/run/docker.sock
+      Factory__LogDirectory: /logs
+      Factory__HostLogDirectory: factory-logs
+    volumes:
+      # Lets the orchestrator start and remove worker containers next to
+      # itself. Anything with this socket controls Docker on this machine.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./factory-logs:/logs
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Clients/DockerFactory.API/Dockerfile
+    image: dockerfactory-api
+    ports:
+      - "5129:8080" # http://localhost:5129/health and /swagger
+
+  # Never started by compose: the orchestrator starts one per job. It is here
+  # so `docker compose build` builds the image the orchestrator uses.
+  worker:
+    build: worker
+    image: dockerfactory-worker
+    profiles: [image-only]
