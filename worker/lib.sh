@@ -37,10 +37,23 @@ git_with_token() {
   git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" "$@"
 }
 
-# Clones into /work/repo and installs what the agent and the hooks need.
+# Labels through the REST issues API, which treats pull requests as issues.
+# (`gh pr edit` goes through GraphQL and trips over Projects classic.)
+add_label() {
+  gh api --method POST "repos/${GH_REPO}/issues/$1/labels" -f "labels[]=$2" --silent
+}
+remove_label() {
+  local name
+  name="$(jq -rn --arg s "$2" '$s|@uri')"
+  gh api --method DELETE "repos/${GH_REPO}/issues/$1/labels/${name}" --silent >/dev/null 2>&1 || true
+}
+
+# Clones into /work/repo, on the default branch or the one given, and installs
+# what the agent and the hooks need. Full history: reviews diff against base.
 clone_and_prepare() {
-  log "Cloning $GH_REPO"
-  git_with_token clone --quiet "https://github.com/${GH_REPO}.git" /work/repo
+  local branch=${1:-}
+  log "Cloning $GH_REPO${branch:+ at $branch}"
+  git_with_token clone --quiet ${branch:+--branch "$branch"} "https://github.com/${GH_REPO}.git" /work/repo
   cd /work/repo
   git config user.name "agent-factory[bot]"
   git config user.email "agent-factory[bot]@users.noreply.github.com"

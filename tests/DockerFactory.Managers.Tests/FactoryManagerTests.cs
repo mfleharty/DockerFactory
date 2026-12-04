@@ -6,6 +6,7 @@ namespace DockerFactory.Managers.Tests;
 public class FactoryManagerTests
 {
     private const string Implement = "docker:implement";
+    private const string Review = "docker:review";
     private const string InProgress = "docker:in-progress";
     private const string Blocked = "docker:blocked";
 
@@ -159,7 +160,41 @@ public class FactoryManagerTests
     public async Task Startup_creates_the_labels()
     {
         await _factory.StartupAsync(default);
-        Assert.Equal([Blocked, Implement, InProgress], _gitHub.CreatedLabels.Order());
+        Assert.Equal([Blocked, Implement, InProgress, Review], _gitHub.CreatedLabels.Order());
+    }
+
+    [Fact]
+    public async Task A_pull_request_with_the_review_label_gets_a_review_worker()
+    {
+        _gitHub.AddPullRequest(20, Review);
+
+        Assert.Equal(1, await _factory.PollAsync(default));
+
+        Assert.Equal([InProgress], _gitHub.LabelsOf(20));
+        var request = _workers.For(20);
+        Assert.Equal("review", request.Job);
+        Assert.Equal(["20"], request.Args);
+    }
+
+    [Fact]
+    public async Task An_issue_with_the_review_label_is_not_reviewed()
+    {
+        _gitHub.AddIssue(21, Review);
+
+        Assert.Equal(0, await _factory.PollAsync(default));
+        Assert.Contains(Review, _gitHub.LabelsOf(21));
+    }
+
+    [Fact]
+    public async Task A_review_that_dies_says_how_to_retry_the_review()
+    {
+        _gitHub.AddPullRequest(22, Review);
+        await _factory.PollAsync(default);
+
+        _workers.Finish(22, new WorkerResult(137), reportsBack: false);
+        await DrainAsync();
+
+        Assert.Contains($"Re-add `{Review}`", Assert.Single(_gitHub.CommentsOn(22)));
     }
 
     [Fact]
